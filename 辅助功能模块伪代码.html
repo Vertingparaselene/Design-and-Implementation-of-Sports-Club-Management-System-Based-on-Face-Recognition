@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>辅助功能模块伪代码</title>
+<style>
+  body {
+    font-family: "Times New Roman", "SimSun", serif;
+    font-size: 10.5pt;
+    line-height: 1.8;
+    padding: 40px;
+    max-width: 860px;
+    margin: 0 auto;
+  }
+  .table-caption {
+    text-align: center;
+    font-family: "SimSun", serif;
+    font-size: 10.5pt;
+    font-weight: bold;
+    margin-bottom: 6px;
+    margin-top: 20px;
+  }
+  .section-text {
+    font-family: "Times New Roman", "SimSun", serif;
+    font-size: 10.5pt;
+    text-indent: 2em;
+    margin-bottom: 12px;
+    line-height: 1.8;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: "Times New Roman", "SimSun", serif;
+    font-size: 10.5pt;
+    margin-bottom: 24px;
+  }
+  thead tr {
+    border-top: 1.5pt solid #000;
+    border-bottom: 0.75pt solid #000;
+  }
+  tbody tr:last-child {
+    border-bottom: 1.5pt solid #000;
+  }
+  td {
+    vertical-align: top;
+    padding: 2px 6px;
+    white-space: pre-wrap;
+    word-break: break-all;
+  }
+  td.line-no {
+    width: 32px;
+    text-align: right;
+    padding-right: 10px;
+    color: #555;
+  }
+  td.code {
+    font-family: "Times New Roman", "SimSun", serif;
+    width: 52%;
+  }
+  td.comment {
+    font-family: "Times New Roman", "SimSun", serif;
+    color: #555;
+    width: 38%;
+  }
+  b, strong {
+    font-family: "Times New Roman", serif;
+    font-weight: bold;
+  }
+</style>
+</head>
+<body>
+
+<!-- ========== 人脸检测 ========== -->
+
+<p class="section-text">人脸检测用于验证上传图像中是否包含可识别的人脸，为注册和签到提供前置校验。后端 FaceController 接收 POST /api/face/detect 请求，经 RestTemplate 转发至 FastAPI 的同名端点。Python 引擎调用 DeepFace 内置的 OpenCV 检测器后端对图像进行人脸定位，返回检测到的人脸数量及每张人脸的边界框坐标与尺寸，供前端展示检测结果。</p>
+
+<p class="table-caption">表4-x 人脸检测伪代码</p>
+
+<table>
+  <thead>
+    <tr>
+      <td class="line-no"></td>
+      <td class="code">功能：人脸检测(image_base64)</td>
+      <td class="comment"></td>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td class="line-no"></td>
+      <td class="code">输入：经 Base64 编码的人脸图像</td>
+      <td class="comment"></td>
+    </tr>
+    <tr>
+      <td class="line-no"></td>
+      <td class="code">输出：{face_count, faces 列表}，每个元素含 bbox 与尺寸</td>
+      <td class="comment"></td>
+    </tr>
+    <tr>
+      <td class="line-no">1</td>
+      <td class="code">image_array ← Base64Decode(image_base64) → RGB 色彩空间</td>
+      <td class="comment">// 图像预处理</td>
+    </tr>
+    <tr>
+      <td class="line-no">2</td>
+      <td class="code"><b>IF</b> max(image_width, image_height) &gt; MAX_SIZE <b>THEN</b></td>
+      <td class="comment"></td>
+    </tr>
+    <tr>
+      <td class="line-no">3</td>
+      <td class="code">    ScaleTo(image_array, long_edge = MAX_SIZE)</td>
+      <td class="comment">// 限制分辨率</td>
+    </tr>
+    <tr>
+      <td class="line-no">4</td>
+      <td class="code">face_list ← BuiltinFaceDetector(image_array, backend = BACKEND)</td>
+      <td class="comment">// OpenCV 后端检测</td>
+    </tr>
+    <tr>
+      <td class="line-no">5</td>
+      <td class="code">result ← 空列表</td>
+      <td class="comment"></td>
+    </tr>
+    <tr>
+      <td class="line-no">6</td>
+      <td class="code"><b>FOR EACH</b> idx, face <b>IN</b> face_list <b>DO</b></td>
+      <td class="comment"></td>
+    </tr>
+    <tr>
+      <td class="line-no">7</td>
+      <td class="code">    result.追加(序号 = idx, 边界框 = face.bbox, 宽度 = face.W, 高度 = face.H)</td>
+      <td class="comment"></td>
+    </tr>
+    <tr>
+      <td class="line-no">8</td>
+      <td class="code"><b>RETURN</b> SuccessResult(人脸数量 = len(result), 人脸列表 = result)</td>
+      <td class="comment"></td>
+    </tr>
+    <tr>
+      <td class="line-no">9</td>
+      <td class="code"><b>END</b></td>
+      <td class="comment"></td>
+    </tr>
+  </tbody>
+</table>
+
+<!-- ========== 1:1 人脸比对 ========== -->
+
+<p class="section-text">人脸比对用于验证两张已注册人脸是否属于同一人，适用于人工复核场景。前端传入两个已注册的 face_id，后端 FaceController 接收 POST /api/face/compare 请求转发至 FastAPI。Python 引擎从特征库中加载两份编码（优先使用对齐编码，缺失时回退为快速编码），计算二者的余弦距离，以 Stage 2 阈值判定是否为同一人。</p>
+
+<p class="table-caption">表4-x 1:1 人脸比对伪代码</p>
+
+<table>
+  <thead>
+    <tr>
+      <td class="line-no"></td>
+      <td class="code">功能：1:1 人脸比对(face_id_1, face_id_2)</td>
+      <td class="comment"></td>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td class="line-no"></td>
+      <td class="code">输入：两个已注册的 face_id</td>
+      <td class="comment"></td>
+    </tr>
+    <tr>
+      <td class="line-no"></td>
+      <td class="code">输出：{is_match, confidence, distance}</td>
+      <td class="comment"></td>
+    </tr>
+    <tr>
+      <td class="line-no">1</td>
+      <td class="code">entry_1 ← LoadEncoding(face_id_1)</td>
+      <td class="comment">// 从文件系统恢复编码</td>
+    </tr>
+    <tr>
+      <td class="line-no">2</td>
+      <td class="code">entry_2 ← LoadEncoding(face_id_2)</td>
+      <td class="comment"></td>
+    </tr>
+    <tr>
+      <td class="line-no">3</td>
+      <td class="code"><b>IF</b> entry_1 = <b>NIL</b> <b>OR</b> entry_2 = <b>NIL</b> <b>THEN</b></td>
+      <td class="comment"></td>
+    </tr>
+    <tr>
+      <td class="line-no">4</td>
+      <td class="code">    <b>RETURN</b> ErrorResult("Face ID not found")</td>
+      <td class="comment"></td>
+    </tr>
+    <tr>
+      <td class="line-no">5</td>
+      <td class="code">enc_1 ← entry_1.align_enc 或 entry_1.fast_enc</td>
+      <td class="comment">// 优先取对齐编码</td>
+    </tr>
+    <tr>
+      <td class="line-no">6</td>
+      <td class="code">enc_2 ← entry_2.align_enc 或 entry_2.fast_enc</td>
+      <td class="comment"></td>
+    </tr>
+    <tr>
+      <td class="line-no">7</td>
+      <td class="code"><b>IF</b> enc_1 = <b>NIL</b> <b>OR</b> enc_2 = <b>NIL</b> <b>THEN</b></td>
+      <td class="comment"></td>
+    </tr>
+    <tr>
+      <td class="line-no">8</td>
+      <td class="code">    <b>RETURN</b> ErrorResult("Encoding data missing")</td>
+      <td class="comment"></td>
+    </tr>
+    <tr>
+      <td class="line-no">9</td>
+      <td class="code">distance ← CosineDistance(enc_1, enc_2)</td>
+      <td class="comment">// 计算余弦距离</td>
+    </tr>
+    <tr>
+      <td class="line-no">10</td>
+      <td class="code">is_match ← (distance ≤ STAGE2_THRESH)</td>
+      <td class="comment">// 阈值 0.40</td>
+    </tr>
+    <tr>
+      <td class="line-no">11</td>
+      <td class="code">confidence ← 1.0 − distance / 2</td>
+      <td class="comment"></td>
+    </tr>
+    <tr>
+      <td class="line-no">12</td>
+      <td class="code"><b>RETURN</b> SuccessResult(is_match, confidence, distance)</td>
+      <td class="comment"></td>
+    </tr>
+    <tr>
+      <td class="line-no">13</td>
+      <td class="code"><b>END</b></td>
+      <td class="comment"></td>
+    </tr>
+  </tbody>
+</table>
+
+<!-- ========== 人脸删除 ========== -->
+
+<p class="section-text">人脸删除用于注销已注册的人脸数据，需两端同步清理以确保数据一致性。后端 FaceController 接收 DELETE /api/face/{face_id} 请求，Java 层 FaceServiceImpl 先调用 RestTemplate 通知 Python 识别服务删除编码 JSON 文件，再从 face_info 表中物理删除记录，并将 club_member 表的 face_registered 置为 0，清空 face_id 字段。</p>
+
+<p class="table-caption">表4-x 人脸删除伪代码</p>
+
+<table>
+  <thead>
+    <tr>
+      <td class="line-no"></td>
+      <td class="code">功能：人脸删除(face_id)</td>
+      <td class="comment"></td>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td class="line-no"></td>
+      <td class="code">输入：待删除的 face_id</td>
+      <td class="comment"></td>
+    </tr>
+    <tr>
+      <td class="line-no"></td>
+      <td class="code">输出：操作成功确认</td>
+      <td class="comment"></td>
+    </tr>
+    <tr>
+      <td class="line-no">1</td>
+      <td class="code">RemoveFromFaceDB(face_id)</td>
+      <td class="comment">// Python 端：从内存库移除</td>
+    </tr>
+    <tr>
+      <td class="line-no">2</td>
+      <td class="code">DeleteFile(encodings_dir + "/" + face_id + ".json")</td>
+      <td class="comment">// Python 端：删除持久化文件</td>
+    </tr>
+    <tr>
+      <td class="line-no">3</td>
+      <td class="code">record ← Query(FaceInfoTable, WHERE face_id = 传入值)</td>
+      <td class="comment">// Java 端：查询记录</td>
+    </tr>
+    <tr>
+      <td class="line-no">4</td>
+      <td class="code"><b>IF</b> record ≠ <b>NIL</b> <b>THEN</b></td>
+      <td class="comment"></td>
+    </tr>
+    <tr>
+      <td class="line-no">5</td>
+      <td class="code">    member_id ← record.member_id</td>
+      <td class="comment"></td>
+    </tr>
+    <tr>
+      <td class="line-no">6</td>
+      <td class="code">    Delete(FaceInfoTable, WHERE face_id = 传入值)</td>
+      <td class="comment">// 物理删除人脸记录</td>
+    </tr>
+    <tr>
+      <td class="line-no">7</td>
+      <td class="code">    Update(MemberTable, SET face_registered = 0, face_id = NIL, WHERE id = member_id)</td>
+      <td class="comment">// 同步清空会员人脸状态</td>
+    </tr>
+    <tr>
+      <td class="line-no">8</td>
+      <td class="code"><b>RETURN</b> SuccessResult</td>
+      <td class="comment"></td>
+    </tr>
+    <tr>
+      <td class="line-no">9</td>
+      <td class="code"><b>END</b></td>
+      <td class="comment"></td>
+    </tr>
+  </tbody>
+</table>
+
+</body>
+</html>

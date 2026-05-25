@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>人脸签到伪代码</title>
+<style>
+  body {
+    font-family: "Times New Roman", "SimSun", serif;
+    font-size: 10.5pt;
+    line-height: 1.8;
+    padding: 40px;
+    max-width: 860px;
+    margin: 0 auto;
+  }
+  .table-caption {
+    text-align: center;
+    font-family: "SimSun", serif;
+    font-size: 10.5pt;
+    font-weight: bold;
+    margin-bottom: 6px;
+  }
+  .section-text {
+    font-family: "Times New Roman", "SimSun", serif;
+    font-size: 10.5pt;
+    text-indent: 2em;
+    margin-bottom: 16px;
+    line-height: 1.8;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: "Times New Roman", "SimSun", serif;
+    font-size: 10.5pt;
+  }
+  thead tr {
+    border-top: 1.5pt solid #000;
+    border-bottom: 0.75pt solid #000;
+  }
+  tbody tr:last-child {
+    border-bottom: 1.5pt solid #000;
+  }
+  td {
+    vertical-align: top;
+    padding: 2px 6px;
+    white-space: pre-wrap;
+    word-break: break-all;
+  }
+  td.line-no {
+    width: 32px;
+    text-align: right;
+    padding-right: 10px;
+    color: #555;
+  }
+  td.code {
+    font-family: "Times New Roman", "SimSun", serif;
+    width: 52%;
+  }
+  td.comment {
+    font-family: "Times New Roman", "SimSun", serif;
+    color: #555;
+    width: 38%;
+  }
+  b, strong {
+    font-family: "Times New Roman", serif;
+    font-weight: bold;
+  }
+</style>
+</head>
+<body>
+
+<p class="section-text">人脸签到是系统最核心的业务流程，采用"快速通道优先、高精度兜底"的两级流水线策略。前端 FaceCamera 组件经 HTML5 MediaDevices API 采集现场面部图像并以 Base64 编码提交，Spring Boot CheckInController 接收后交由 CheckInServiceImpl 编排业务：先调用 FaceServiceImpl 转发至 FastAPI /face/search 端点触发 1:N 搜索，Python 端 TwoStageEngine 依次执行 Stage 1 快速编码→岭回归映射→余弦距离比对（阈值 0.35）与 Stage 2 高精度模型级联验证（阈值 0.40），返回匹配的 member_id、置信度及命中阶段；Java 层据此查询会员信息、构造签到记录并持久化，最终将签到结果回显前端。</p>
+
+<p class="table-caption">表4-x 人脸签到伪代码</p>
+
+<table>
+  <thead>
+    <tr>
+      <td class="line-no"></td>
+      <td class="code">功能：人脸签到(image_base64, activity_id)</td>
+      <td class="comment"></td>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td class="line-no"></td>
+      <td class="code">输入：经 Base64 编码的现场人脸图像，可选的活动标识</td>
+      <td class="comment"></td>
+    </tr>
+    <tr>
+      <td class="line-no"></td>
+      <td class="code">输出：签到记录 {record_id, member_id, confidence, stage, engine, checkin_time}</td>
+      <td class="comment"></td>
+    </tr>
+    <tr>
+      <td class="line-no">1</td>
+      <td class="code"><b>IF</b> image_base64 非空 <b>THEN</b></td>
+      <td class="comment"></td>
+    </tr>
+    <tr>
+      <td class="line-no">2</td>
+      <td class="code">    search_result ← FaceService.1:N搜索(image_base64)</td>
+      <td class="comment">// RestTemplate → /face/search</td>
+    </tr>
+    <tr>
+      <td class="line-no">3</td>
+      <td class="code">    <b>IF</b> search_result 失败 <b>OR</b> search_result 无 member_id <b>THEN</b></td>
+      <td class="comment"></td>
+    </tr>
+    <tr>
+      <td class="line-no">4</td>
+      <td class="code">        <b>RETURN</b> ErrorResult("人脸识别失败，未匹配到会员")</td>
+      <td class="comment"></td>
+    </tr>
+    <tr>
+      <td class="line-no">5</td>
+      <td class="code">    member_id  ← search_result.member_id</td>
+      <td class="comment"></td>
+    </tr>
+    <tr>
+      <td class="line-no">6</td>
+      <td class="code">    confidence ← search_result.confidence</td>
+      <td class="comment">// 1.0 − distance / (THRESH × 2)</td>
+    </tr>
+    <tr>
+      <td class="line-no">7</td>
+      <td class="code">    stage     ← search_result.stage</td>
+      <td class="comment">// 1：快速命中，2：全精度命中</td>
+    </tr>
+    <tr>
+      <td class="line-no">8</td>
+      <td class="code">    engine    ← search_result.engine</td>
+      <td class="comment">// 记录使用何种编码器命中</td>
+    </tr>
+    <tr>
+      <td class="line-no">9</td>
+      <td class="code">    check_type ← "FACE"</td>
+      <td class="comment"></td>
+    </tr>
+    <tr>
+      <td class="line-no">10</td>
+      <td class="code"><b>ELSE IF</b> member_id 由调用方直接传入 <b>THEN</b></td>
+      <td class="comment">// 手动签到回退路径</td>
+    </tr>
+    <tr>
+      <td class="line-no">11</td>
+      <td class="code">    member_id  ← 传入值</td>
+      <td class="comment"></td>
+    </tr>
+    <tr>
+      <td class="line-no">12</td>
+      <td class="code">    check_type ← "MANUAL"</td>
+      <td class="comment"></td>
+    </tr>
+    <tr>
+      <td class="line-no">13</td>
+      <td class="code"><b>ELSE</b></td>
+      <td class="comment"></td>
+    </tr>
+    <tr>
+      <td class="line-no">14</td>
+      <td class="code">    <b>RETURN</b> ErrorResult("请提供人脸图像或会员标识")</td>
+      <td class="comment"></td>
+    </tr>
+    <tr>
+      <td class="line-no">15</td>
+      <td class="code">member ← Query(MemberTable, WHERE id = member_id)</td>
+      <td class="comment">// 查询会员信息</td>
+    </tr>
+    <tr>
+      <td class="line-no">16</td>
+      <td class="code"><b>IF</b> member = <b>NIL</b> <b>THEN</b></td>
+      <td class="comment"></td>
+    </tr>
+    <tr>
+      <td class="line-no">17</td>
+      <td class="code">    <b>RETURN</b> NotFoundResult("会员不存在")</td>
+      <td class="comment"></td>
+    </tr>
+    <tr>
+      <td class="line-no">18</td>
+      <td class="code">record ← 新建签到记录</td>
+      <td class="comment"></td>
+    </tr>
+    <tr>
+      <td class="line-no">19</td>
+      <td class="code">record.member_id    ← member_id</td>
+      <td class="comment"></td>
+    </tr>
+    <tr>
+      <td class="line-no">20</td>
+      <td class="code">record.activity_id  ← activity_id</td>
+      <td class="comment"></td>
+    </tr>
+    <tr>
+      <td class="line-no">21</td>
+      <td class="code">record.checkin_time ← Now()</td>
+      <td class="comment">// 当前时间戳</td>
+    </tr>
+    <tr>
+      <td class="line-no">22</td>
+      <td class="code">record.check_type   ← check_type</td>
+      <td class="comment">// "FACE" 或 "MANUAL"</td>
+    </tr>
+    <tr>
+      <td class="line-no">23</td>
+      <td class="code">record.face_score   ← confidence</td>
+      <td class="comment">// 仅人脸签到时记录置信度</td>
+    </tr>
+    <tr>
+      <td class="line-no">24</td>
+      <td class="code">Save(record)</td>
+      <td class="comment">// 持久化签到记录</td>
+    </tr>
+    <tr>
+      <td class="line-no">25</td>
+      <td class="code"><b>RETURN</b> SuccessResult(record.id, member_id, member.member_no,</td>
+      <td class="comment"></td>
+    </tr>
+    <tr>
+      <td class="line-no">26</td>
+      <td class="code">                      checkin_time, check_type, confidence, stage, engine)</td>
+      <td class="comment"></td>
+    </tr>
+    <tr>
+      <td class="line-no">27</td>
+      <td class="code"><b>END</b></td>
+      <td class="comment"></td>
+    </tr>
+  </tbody>
+</table>
+
+</body>
+</html>

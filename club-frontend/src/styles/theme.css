@@ -1,0 +1,157 @@
+:root {
+  --color-primary: #409eff;
+  --color-primary-light: #66b1ff;
+  --color-primary-dark: #337ecc;
+  --color-success: #67c23a;
+  --color-warning: #e6a23c;
+  --color-danger: #f56c6c;
+  --color-info: #909399;
+
+  --bg-page: #f0f2f5;
+  --bg-card: #ffffff;
+  --bg-sidebar: #1d1e2c;
+  --bg-sidebar-hover: #2a2b3d;
+
+  --text-primary: #303133;
+  --text-regular: #606266;
+  --text-secondary: #909399;
+  --text-placeholder: #c0c4cc;
+
+  --border-color: #e4e7ed;
+  --border-radius: 8px;
+  --border-radius-lg: 12px;
+
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.06);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.08);
+  --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.12);
+}
+
+/* ====== 页面标题栏 ====== */
+.page-title-bar {
+  background: linear-gradient(135deg, #fff 0%, #f8fbff 100%);
+  border-radius: 10px;
+  padding: 18px 24px;
+  margin-bottom: 20px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.page-title-bar h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  color: #303133;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.page-title-bar h2::before {
+  content: "";
+  display: inline-block;
+  width: 4px;
+  height: 22px;
+  background: linear-gradient(180deg, #409eff, #66b1ff);
+  border-radius: 2px;
+}
+
+/* ====== 卡片 ====== */
+.page-card {
+  border-radius: 10px;
+  box-shadow: var(--shadow-sm);
+  transition: box-shadow 0.3s;
+  animation: cardIn 0.35s ease backwards;
+}
+.page-card:hover { box-shadow: var(--shadow-md); }
+.page-card .el-card__header {
+  padding: 15px 20px;
+  border-bottom: 1px solid #f0f0f0;
+  font-weight: 600;
+}
+
+@keyframes cardIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ====== 统计卡片 ====== */
+.stat-card {
+  border-radius: 10px;
+  transition: all 0.25s;
+}
+.stat-card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-lg);
+}
+
+/* ====== 搜索栏 ====== */
+.search-bar {
+  background: #fff;
+  border-radius: 10px;
+  padding: 16px 20px;
+  margin-bottom: 16px;
+  box-shadow: var(--shadow-sm);
+}
+.search-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+
+/* ====== 表格页面通用 ====== */
+.table-card {
+  border-radius: 10px;
+  box-shadow: var(--shadow-sm);
+  animation: cardIn 0.4s ease backwards;
+}
+.table-card .el-card__header {
+  padding: 15px 20px;
+  border-bottom: 1px solid #f0f0f0;
+}
+
+/* ====== 空状态 ====== */
+.empty-tip {
+  text-align: center;
+  padding: 48px 0;
+  color: #909399;
+  font-size: 14px;
+}
+
+/* ====== 表格行悬浮 ====== */
+.el-table__body tr:hover > td {
+  background-color: #f5f7ff !important;
+}
+
+/* ====== 按钮增强 ====== */
+.el-button--primary {
+  box-shadow: 0 2px 6px rgba(64,158,255,0.3);
+}
+.el-button--primary:hover {
+  box-shadow: 0 4px 12px rgba(64,158,255,0.45);
+}
+
+/* ====== el-dialog 美化 ====== */
+.el-dialog {
+  border-radius: 12px !important;
+  overflow: hidden;
+}
+.el-dialog__header {
+  padding: 18px 24px;
+  border-bottom: 1px solid #f0f0f0;
+}
+
+/* ====== 标签增强 ====== */
+.el-tag { font-weight: 500; }
+
+/* ====== 分页栏 ====== */
+.pagination-wrapper {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 16px;
+}
+
+/* ====== 通用工具条 ====== */
+.toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+</style>

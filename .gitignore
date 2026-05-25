@@ -1,0 +1,15 @@
+node_modules/
+__pycache__/
+*.pyc
+.idea/
+desktop.ini
+target/
+.env
+.env.*
+
+# 敏感配置
+club-backend/src/main/resources/application.yml
+
+# 人脸编码数据
+face-service/uploads/encodings/
+face-service/uploads/encodings_v2/

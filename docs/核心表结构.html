@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>核心表结构</title>
+<style>
+    body {
+        font-family: "宋体", SimSun, serif;
+        font-size: 10.5pt;
+        line-height: 1.6;
+        color: #000;
+        max-width: 800px;
+        margin: 40px auto;
+        padding: 0 20px;
+    }
+    .table-title {
+        text-align: center;
+        font-family: "宋体", SimSun, serif;
+        font-size: 10.5pt;
+        font-weight: bold;
+        margin: 28px 0 6px 0;
+    }
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        font-family: "Times New Roman", "宋体", SimSun, serif;
+        font-size: 10.5pt;
+        margin-bottom: 20px;
+    }
+    /* 三线表 - 顶线 */
+    table {
+        border-top: 1.5pt solid #000;
+    }
+    /* 三线表 - 表头底线 */
+    thead th {
+        border-bottom: 0.75pt solid #000;
+    }
+    /* 三线表 - 底线 */
+    table {
+        border-bottom: 1.5pt solid #000;
+    }
+    th {
+        text-align: center;
+        padding: 4px 6px;
+        font-family: "宋体", SimSun, serif;
+        font-size: 10.5pt;
+        font-weight: bold;
+    }
+    td {
+        text-align: left;
+        padding: 3px 6px;
+        font-family: "Times New Roman", "宋体", SimSun, serif;
+        font-size: 10.5pt;
+    }
+    td.en {
+        font-family: "Times New Roman", serif;
+    }
+    td.zh {
+        font-family: "宋体", SimSun, serif;
+    }
+</style>
+</head>
+<body>
+
+<p style="text-align:center; font-family:宋体; font-size:10.5pt; font-weight:bold; margin-bottom:6px;">表 1&emsp;sys_user 系统用户表</p>
+<table>
+<thead><tr>
+    <th>字段名</th><th>数据类型</th><th>允许空</th><th>默认值</th><th>说明</th>
+</tr></thead>
+<tbody>
+<tr><td class="en">id</td><td class="en">BIGINT</td><td>否</td><td>AUTO</td><td>主键，自增</td></tr>
+<tr><td class="en">username</td><td class="en">VARCHAR(50)</td><td>否</td><td>—</td><td>用户名，唯一</td></tr>
+<tr><td class="en">password</td><td class="en">VARCHAR(255)</td><td>否</td><td>—</td><td>密码（BCrypt 加密）</td></tr>
+<tr><td class="en">real_name</td><td class="en">VARCHAR(50)</td><td>是</td><td>NULL</td><td>真实姓名</td></tr>
+<tr><td class="en">phone</td><td class="en">VARCHAR(20)</td><td>是</td><td>NULL</td><td>手机号</td></tr>
+<tr><td class="en">email</td><td class="en">VARCHAR(100)</td><td>是</td><td>NULL</td><td>邮箱</td></tr>
+<tr><td class="en">role</td><td class="en">VARCHAR(20)</td><td>否</td><td class="en">USER</td><td>角色：ADMIN / COACH / USER</td></tr>
+<tr><td class="en">status</td><td class="en">TINYINT</td><td>否</td><td class="en">1</td><td>状态：0-禁用，1-启用</td></tr>
+<tr><td class="en">avatar_url</td><td class="en">VARCHAR(255)</td><td>是</td><td>NULL</td><td>头像 URL</td></tr>
+<tr><td class="en">create_time</td><td class="en">DATETIME</td><td>否</td><td class="en">NOW()</td><td>创建时间</td></tr>
+<tr><td class="en">update_time</td><td class="en">DATETIME</td><td>否</td><td class="en">NOW()</td><td>更新时间</td></tr>
+</tbody>
+</table>
+
+<p style="text-align:center; font-family:宋体; font-size:10.5pt; font-weight:bold; margin-bottom:6px;">表 2&emsp;club_member 俱乐部会员表</p>
+<table>
+<thead><tr>
+    <th>字段名</th><th>数据类型</th><th>允许空</th><th>默认值</th><th>说明</th>
+</tr></thead>
+<tbody>
+<tr><td class="en">id</td><td class="en">BIGINT</td><td>否</td><td>AUTO</td><td>主键，自增</td></tr>
+<tr><td class="en">user_id</td><td class="en">BIGINT</td><td>否</td><td>—</td><td>关联系统用户 ID</td></tr>
+<tr><td class="en">member_no</td><td class="en">VARCHAR(20)</td><td>否</td><td>—</td><td>会员编号（M+日期+流水号），唯一</td></tr>
+<tr><td class="en">gender</td><td class="en">VARCHAR(10)</td><td>是</td><td>NULL</td><td>性别</td></tr>
+<tr><td class="en">birthday</td><td class="en">DATE</td><td>是</td><td>NULL</td><td>出生日期</td></tr>
+<tr><td class="en">height</td><td class="en">DOUBLE</td><td>是</td><td>NULL</td><td>身高（cm）</td></tr>
+<tr><td class="en">weight</td><td class="en">DOUBLE</td><td>是</td><td>NULL</td><td>体重（kg）</td></tr>
+<tr><td class="en">fitness_goal</td><td class="en">VARCHAR(50)</td><td>是</td><td>NULL</td><td>健身目标：WEIGHT_LOSS / MUSCLE_GAIN / FITNESS / FLEXIBILITY</td></tr>
+<tr><td class="en">membership_type</td><td class="en">VARCHAR(20)</td><td>否</td><td class="en">MONTHLY</td><td>会员类型：MONTHLY / QUARTERLY / YEARLY / LIFETIME</td></tr>
+<tr><td class="en">start_date</td><td class="en">DATE</td><td>否</td><td>—</td><td>会员开始日期</td></tr>
+<tr><td class="en">end_date</td><td class="en">DATE</td><td>否</td><td>—</td><td>会员到期日期</td></tr>
+<tr><td class="en">face_registered</td><td class="en">TINYINT</td><td>否</td><td class="en">0</td><td>是否注册人脸：0-否，1-是</td></tr>
+<tr><td class="en">face_id</td><td class="en">VARCHAR(100)</td><td>是</td><td>NULL</td><td>人脸服务 face_id</td></tr>
+<tr><td class="en">emergency_contact</td><td class="en">VARCHAR(50)</td><td>是</td><td>NULL</td><td>紧急联系人</td></tr>
+<tr><td class="en">emergency_phone</td><td class="en">VARCHAR(20)</td><td>是</td><td>NULL</td><td>紧急联系电话</td></tr>
+<tr><td class="en">remark</td><td class="en">VARCHAR(500)</td><td>是</td><td>NULL</td><td>备注</td></tr>
+<tr><td class="en">create_time</td><td class="en">DATETIME</td><td>否</td><td class="en">NOW()</td><td>创建时间</td></tr>
+<tr><td class="en">update_time</td><td class="en">DATETIME</td><td>否</td><td class="en">NOW()</td><td>更新时间</td></tr>
+</tbody>
+</table>
+
+<p style="text-align:center; font-family:宋体; font-size:10.5pt; font-weight:bold; margin-bottom:6px;">表 3&emsp;sports_venue 运动场馆表</p>
+<table>
+<thead><tr>
+    <th>字段名</th><th>数据类型</th><th>允许空</th><th>默认值</th><th>说明</th>
+</tr></thead>
+<tbody>
+<tr><td class="en">id</td><td class="en">BIGINT</td><td>否</td><td>AUTO</td><td>主键，自增</td></tr>
+<tr><td class="en">name</td><td class="en">VARCHAR(100)</td><td>否</td><td>—</td><td>场馆名称</td></tr>
+<tr><td class="en">sport_type</td><td class="en">VARCHAR(30)</td><td>否</td><td>—</td><td>运动类型：BASKETBALL / SWIMMING / GYM / YOGA 等</td></tr>
+<tr><td class="en">capacity</td><td class="en">INT</td><td>是</td><td>NULL</td><td>容纳人数</td></tr>
+<tr><td class="en">location</td><td class="en">VARCHAR(200)</td><td>是</td><td>NULL</td><td>场馆位置</td></tr>
+<tr><td class="en">open_time</td><td class="en">TIME</td><td>是</td><td>NULL</td><td>开放时间</td></tr>
+<tr><td class="en">close_time</td><td class="en">TIME</td><td>是</td><td>NULL</td><td>关闭时间</td></tr>
+<tr><td class="en">status</td><td class="en">TINYINT</td><td>否</td><td class="en">1</td><td>状态：0-维护，1-正常</td></tr>
+<tr><td class="en">description</td><td class="en">VARCHAR(500)</td><td>是</td><td>NULL</td><td>场馆描述</td></tr>
+<tr><td class="en">create_time</td><td class="en">DATETIME</td><td>否</td><td class="en">NOW()</td><td>创建时间</td></tr>
+<tr><td class="en">update_time</td><td class="en">DATETIME</td><td>否</td><td class="en">NOW()</td><td>更新时间</td></tr>
+</tbody>
+</table>
+
+<p style="text-align:center; font-family:宋体; font-size:10.5pt; font-weight:bold; margin-bottom:6px;">表 4&emsp;sports_activity 运动活动表</p>
+<table>
+<thead><tr>
+    <th>字段名</th><th>数据类型</th><th>允许空</th><th>默认值</th><th>说明</th>
+</tr></thead>
+<tbody>
+<tr><td class="en">id</td><td class="en">BIGINT</td><td>否</td><td>AUTO</td><td>主键，自增</td></tr>
+<tr><td class="en">name</td><td class="en">VARCHAR(100)</td><td>否</td><td>—</td><td>活动名称</td></tr>
+<tr><td class="en">venue_id</td><td class="en">BIGINT</td><td>是</td><td>NULL</td><td>关联场馆 ID</td></tr>
+<tr><td class="en">coach_id</td><td class="en">BIGINT</td><td>是</td><td>NULL</td><td>教练 ID（关联 sys_user）</td></tr>
+<tr><td class="en">sport_type</td><td class="en">VARCHAR(30)</td><td>否</td><td>—</td><td>运动类型</td></tr>
+<tr><td class="en">max_participants</td><td class="en">INT</td><td>否</td><td class="en">20</td><td>最大参与人数</td></tr>
+<tr><td class="en">current_participants</td><td class="en">INT</td><td>否</td><td class="en">0</td><td>当前报名人数</td></tr>
+<tr><td class="en">start_time</td><td class="en">DATETIME</td><td>否</td><td>—</td><td>开始时间</td></tr>
+<tr><td class="en">end_time</td><td class="en">DATETIME</td><td>否</td><td>—</td><td>结束时间</td></tr>
+<tr><td class="en">registration_deadline</td><td class="en">DATETIME</td><td>是</td><td>NULL</td><td>报名截止时间</td></tr>
+<tr><td class="en">status</td><td class="en">VARCHAR(20)</td><td>否</td><td class="en">UPCOMING</td><td>状态：UPCOMING / ONGOING / CANCELLED / FINISHED</td></tr>
+<tr><td class="en">description</td><td class="en">TEXT</td><td>是</td><td>NULL</td><td>活动描述</td></tr>
+<tr><td class="en">create_time</td><td class="en">DATETIME</td><td>否</td><td class="en">NOW()</td><td>创建时间</td></tr>
+<tr><td class="en">update_time</td><td class="en">DATETIME</td><td>否</td><td class="en">NOW()</td><td>更新时间</td></tr>
+</tbody>
+</table>
+
+<p style="text-align:center; font-family:宋体; font-size:10.5pt; font-weight:bold; margin-bottom:6px;">表 5&emsp;activity_registration 活动报名表</p>
+<table>
+<thead><tr>
+    <th>字段名</th><th>数据类型</th><th>允许空</th><th>默认值</th><th>说明</th>
+</tr></thead>
+<tbody>
+<tr><td class="en">id</td><td class="en">BIGINT</td><td>否</td><td>AUTO</td><td>主键，自增</td></tr>
+<tr><td class="en">activity_id</td><td class="en">BIGINT</td><td>否</td><td>—</td><td>活动 ID</td></tr>
+<tr><td class="en">member_id</td><td class="en">BIGINT</td><td>否</td><td>—</td><td>会员 ID</td></tr>
+<tr><td class="en">status</td><td class="en">VARCHAR(20)</td><td>否</td><td class="en">REGISTERED</td><td>状态：REGISTERED / CANCELLED / ATTENDED</td></tr>
+<tr><td class="en">create_time</td><td class="en">DATETIME</td><td>否</td><td class="en">NOW()</td><td>报名时间</td></tr>
+</tbody>
+</table>
+
+<p style="text-align:center; font-family:宋体; font-size:10.5pt; font-weight:bold; margin-bottom:6px;">表 6&emsp;check_in_record 签到记录表</p>
+<table>
+<thead><tr>
+    <th>字段名</th><th>数据类型</th><th>允许空</th><th>默认值</th><th>说明</th>
+</tr></thead>
+<tbody>
+<tr><td class="en">id</td><td class="en">BIGINT</td><td>否</td><td>AUTO</td><td>主键，自增</td></tr>
+<tr><td class="en">member_id</td><td class="en">BIGINT</td><td>否</td><td>—</td><td>会员 ID</td></tr>
+<tr><td class="en">activity_id</td><td class="en">BIGINT</td><td>是</td><td>NULL</td><td>活动 ID（日常签到可为空）</td></tr>
+<tr><td class="en">venue_id</td><td class="en">BIGINT</td><td>是</td><td>NULL</td><td>场馆 ID</td></tr>
+<tr><td class="en">check_in_time</td><td class="en">DATETIME</td><td>否</td><td class="en">NOW()</td><td>签到时间</td></tr>
+<tr><td class="en">check_type</td><td class="en">VARCHAR(20)</td><td>否</td><td class="en">FACE</td><td>签到方式：FACE / MANUAL / QR</td></tr>
+<tr><td class="en">face_score</td><td class="en">DECIMAL(5,4)</td><td>是</td><td>NULL</td><td>人脸识别置信度</td></tr>
+<tr><td class="en">face_image_url</td><td class="en">VARCHAR(255)</td><td>是</td><td>NULL</td><td>签到抓拍图片 URL</td></tr>
+<tr><td class="en">create_time</td><td class="en">DATETIME</td><td>否</td><td class="en">NOW()</td><td>创建时间</td></tr>
+</tbody>
+</table>
+
+<p style="text-align:center; font-family:宋体; font-size:10.5pt; font-weight:bold; margin-bottom:6px;">表 7&emsp;face_info 人脸信息表</p>
+<table>
+<thead><tr>
+    <th>字段名</th><th>数据类型</th><th>允许空</th><th>默认值</th><th>说明</th>
+</tr></thead>
+<tbody>
+<tr><td class="en">id</td><td class="en">BIGINT</td><td>否</td><td>AUTO</td><td>主键，自增</td></tr>
+<tr><td class="en">member_id</td><td class="en">BIGINT</td><td>否</td><td>—</td><td>会员 ID，唯一</td></tr>
+<tr><td class="en">face_id</td><td class="en">VARCHAR(100)</td><td>否</td><td>—</td><td>人脸服务唯一 ID</td></tr>
+<tr><td class="en">face_encoding</td><td class="en">LONGTEXT</td><td>否</td><td>—</td><td>人脸编码数据（JSON）</td></tr>
+<tr><td class="en">image_url</td><td class="en">VARCHAR(255)</td><td>是</td><td>NULL</td><td>注册人脸图片 URL</td></tr>
+<tr><td class="en">quality_score</td><td class="en">DECIMAL(5,4)</td><td>是</td><td>NULL</td><td>人脸质量评分</td></tr>
+<tr><td class="en">status</td><td class="en">TINYINT</td><td>否</td><td class="en">1</td><td>状态：0-失效，1-有效</td></tr>
+<tr><td class="en">create_time</td><td class="en">DATETIME</td><td>否</td><td class="en">NOW()</td><td>创建时间</td></tr>
+<tr><td class="en">update_time</td><td class="en">DATETIME</td><td>否</td><td class="en">NOW()</td><td>更新时间</td></tr>
+</tbody>
+</table>
+
+<p style="text-align:center; font-family:宋体; font-size:10.5pt; font-weight:bold; margin-bottom:6px;">表 8&emsp;sys_operation_log 系统操作日志表</p>
+<table>
+<thead><tr>
+    <th>字段名</th><th>数据类型</th><th>允许空</th><th>默认值</th><th>说明</th>
+</tr></thead>
+<tbody>
+<tr><td class="en">id</td><td class="en">BIGINT</td><td>否</td><td>AUTO</td><td>主键，自增</td></tr>
+<tr><td class="en">user_id</td><td class="en">BIGINT</td><td>是</td><td>NULL</td><td>操作用户 ID</td></tr>
+<tr><td class="en">username</td><td class="en">VARCHAR(50)</td><td>是</td><td>NULL</td><td>操作用户名</td></tr>
+<tr><td class="en">module</td><td class="en">VARCHAR(50)</td><td>是</td><td>NULL</td><td>操作模块</td></tr>
+<tr><td class="en">operation</td><td class="en">VARCHAR(50)</td><td>是</td><td>NULL</td><td>操作类型</td></tr>
+<tr><td class="en">description</td><td class="en">VARCHAR(500)</td><td>是</td><td>NULL</td><td>操作描述</td></tr>
+<tr><td class="en">ip_address</td><td class="en">VARCHAR(50)</td><td>是</td><td>NULL</td><td>IP 地址</td></tr>
+<tr><td class="en">create_time</td><td class="en">DATETIME</td><td>否</td><td class="en">NOW()</td><td>操作时间</td></tr>
+</tbody>
+</table>
+
+</body>
+</html>

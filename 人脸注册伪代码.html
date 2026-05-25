@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>人脸注册模块伪代码</title>
+<style>
+  body {
+    font-family: "Times New Roman", "SimSun", serif;
+    font-size: 10.5pt;
+    line-height: 1.8;
+    padding: 40px;
+    max-width: 860px;
+    margin: 0 auto;
+  }
+  .table-caption {
+    text-align: center;
+    font-family: "SimSun", serif;
+    font-size: 10.5pt;
+    font-weight: bold;
+    margin-bottom: 6px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: "Times New Roman", "SimSun", serif;
+    font-size: 10.5pt;
+  }
+  thead tr {
+    border-top: 1.5pt solid #000;
+    border-bottom: 0.75pt solid #000;
+  }
+  tbody tr:last-child {
+    border-bottom: 1.5pt solid #000;
+  }
+  td {
+    vertical-align: top;
+    padding: 2px 6px;
+    white-space: pre-wrap;
+    word-break: break-all;
+  }
+  td.line-no {
+    width: 32px;
+    text-align: right;
+    padding-right: 10px;
+    color: #555;
+  }
+  td.code {
+    font-family: "Times New Roman", "SimSun", serif;
+    width: 52%;
+  }
+  td.comment {
+    font-family: "Times New Roman", "SimSun", serif;
+    color: #555;
+    width: 38%;
+  }
+  b, strong {
+    font-family: "Times New Roman", serif;
+    font-weight: bold;
+  }
+</style>
+</head>
+<body>
+
+<p class="table-caption">表4-x 人脸注册模块伪代码</p>
+
+<table>
+  <thead>
+    <tr>
+      <td class="line-no"></td>
+      <td class="code">功能：人脸注册(member_id, face_image_base64)</td>
+      <td class="comment"></td>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td class="line-no"></td>
+      <td class="code">输入：member_id — 会员标识符，face_image_base64 — 经 Base64 编码的人脸图像</td>
+      <td class="comment"></td>
+    </tr>
+    <tr>
+      <td class="line-no"></td>
+      <td class="code">输出：注册结果，含 face_id、member_id 及已提取的编码维度清单；或错误信息</td>
+      <td class="comment"></td>
+    </tr>
+    <tr>
+      <td class="line-no">1</td>
+      <td class="code">image_array ← Base64Decode(face_image_base64) → RGB 色彩空间</td>
+      <td class="comment">// 图像预处理</td>
+    </tr>
+    <tr>
+      <td class="line-no">2</td>
+      <td class="code"><b>IF</b> max(image_width, image_height) &gt; MAX_SIZE <b>THEN</b></td>
+      <td class="comment"></td>
+    </tr>
+    <tr>
+      <td class="line-no">3</td>
+      <td class="code">    ScaleTo(image_array, long_edge = MAX_SIZE)</td>
+      <td class="comment">// 限制分辨率，控制推理耗时</td>
+    </tr>
+    <tr>
+      <td class="line-no">4</td>
+      <td class="code">fast_enc  ← <b>NIL</b></td>
+      <td class="comment">// 快速编码，128 维</td>
+    </tr>
+    <tr>
+      <td class="line-no">5</td>
+      <td class="code">align_enc ← <b>NIL</b></td>
+      <td class="comment">// 对齐编码，128 维</td>
+    </tr>
+    <tr>
+      <td class="line-no">6</td>
+      <td class="code">prec_enc  ← <b>NIL</b></td>
+      <td class="comment">// 高精度编码，512 维</td>
+    </tr>
+    <tr>
+      <td class="line-no">7</td>
+      <td class="code">regions ← FastFaceDetector(image_array)</td>
+      <td class="comment">// HOG + SVM 检测</td>
+    </tr>
+    <tr>
+      <td class="line-no">8</td>
+      <td class="code"><b>IF</b> regions ≠ ∅ <b>THEN</b></td>
+      <td class="comment"></td>
+    </tr>
+    <tr>
+      <td class="line-no">9</td>
+      <td class="code">    r_max ← SelectLargest(regions)</td>
+      <td class="comment">// 多面孔仅取最大区域</td>
+    </tr>
+    <tr>
+      <td class="line-no">10</td>
+      <td class="code">    fast_enc ← FastEncoder(image_array, r_max)</td>
+      <td class="comment">// 自定义深度残差网络</td>
+    </tr>
+    <tr>
+      <td class="line-no">11</td>
+      <td class="code">model_list ← ALIGN_MODEL, PRECISE_MODEL</td>
+      <td class="comment">// 依次为对齐模型与高精度模型</td>
+    </tr>
+    <tr>
+      <td class="line-no">12</td>
+      <td class="code"><b>FOR EACH</b> model <b>IN</b> model_list <b>DO</b></td>
+      <td class="comment">// 级联提取，冗余容错</td>
+    </tr>
+    <tr>
+      <td class="line-no">13</td>
+      <td class="code">    backend_list ← BACKEND_A, BACKEND_B</td>
+      <td class="comment"></td>
+    </tr>
+    <tr>
+      <td class="line-no">14</td>
+      <td class="code">    <b>FOR EACH</b> backend <b>IN</b> backend_list <b>DO</b></td>
+      <td class="comment">// 多后端提升鲁棒性</td>
+    </tr>
+    <tr>
+      <td class="line-no">15</td>
+      <td class="code">        results ← UnifiedRepresent(image_array, model, backend)</td>
+      <td class="comment"></td>
+    </tr>
+    <tr>
+      <td class="line-no">16</td>
+      <td class="code">        <b>IF</b> results ≠ ∅ <b>THEN</b></td>
+      <td class="comment"></td>
+    </tr>
+    <tr>
+      <td class="line-no">17</td>
+      <td class="code">            StoreEncoding(enc_dict, model, FirstEmbedding(results))</td>
+      <td class="comment">// 取首个检测结果的嵌入向量</td>
+    </tr>
+    <tr>
+      <td class="line-no">18</td>
+      <td class="code">            <b>BREAK</b></td>
+      <td class="comment"></td>
+    </tr>
+    <tr>
+      <td class="line-no">19</td>
+      <td class="code"><b>IF</b> fast_enc = <b>NIL</b> <b>AND</b> align_enc = <b>NIL</b> <b>THEN</b></td>
+      <td class="comment">// 核心编码均提取失败</td>
+    </tr>
+    <tr>
+      <td class="line-no">20</td>
+      <td class="code">    <b>RETURN</b> ErrorResult("No detectable face")</td>
+      <td class="comment"></td>
+    </tr>
+    <tr>
+      <td class="line-no">21</td>
+      <td class="code">face_id ← Concat("FACE_", Hash(member_id), "_", RandomHex(8))</td>
+      <td class="comment">// 全局唯一标识，不可逆推</td>
+    </tr>
+    <tr>
+      <td class="line-no">22</td>
+      <td class="code">Insert(KnownFaceDB, face_id, fast_enc, align_enc, prec_enc, member_id)</td>
+      <td class="comment">// 三组编码一并存入人脸库</td>
+    </tr>
+    <tr>
+      <td class="line-no">23</td>
+      <td class="code">SerializeToFile(GetEntry(KnownFaceDB, face_id))</td>
+      <td class="comment">// JSON 文件持久化</td>
+    </tr>
+    <tr>
+      <td class="line-no">24</td>
+      <td class="code"><b>IF</b> fast_enc ≠ <b>NIL</b> <b>THEN</b></td>
+      <td class="comment"></td>
+    </tr>
+    <tr>
+      <td class="line-no">25</td>
+      <td class="code">    LearnMappingMatrix()</td>
+      <td class="comment">// Ridge Regression, λ=0.1</td>
+    </tr>
+    <tr>
+      <td class="line-no">26</td>
+      <td class="code">InsertOrUpdate(FaceInfoTable, member_id, face_id, status = 1)</td>
+      <td class="comment">// 数据库同步</td>
+    </tr>
+    <tr>
+      <td class="line-no">27</td>
+      <td class="code">Update(MemberTable, field = face_registered, value = 1, id = member_id)</td>
+      <td class="comment">// 双向关联</td>
+    </tr>
+    <tr>
+      <td class="line-no">28</td>
+      <td class="code">dim_list ← DimensionOf(fast_enc), DimensionOf(align_enc), DimensionOf(prec_enc)</td>
+      <td class="comment"></td>
+    </tr>
+    <tr>
+      <td class="line-no">29</td>
+      <td class="code"><b>RETURN</b> SuccessResult(face_id, member_id, dim_list)</td>
+      <td class="comment"></td>
+    </tr>
+    <tr>
+      <td class="line-no">30</td>
+      <td class="code"><b>END</b></td>
+      <td class="comment"></td>
+    </tr>
+  </tbody>
+</table>
+
+</body>
+</html>

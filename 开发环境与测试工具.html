@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>5.1 开发环境与测试工具</title>
+<style>
+  body {
+    font-family: "Times New Roman", "SimSun", serif;
+    font-size: 10.5pt;
+    line-height: 1.8;
+    padding: 40px;
+    max-width: 760px;
+    margin: 0 auto;
+  }
+  .table-caption {
+    text-align: center;
+    font-family: "SimSun", serif;
+    font-size: 10.5pt;
+    font-weight: bold;
+    margin-bottom: 6px;
+  }
+  .section-text {
+    font-family: "Times New Roman", "SimSun", serif;
+    font-size: 10.5pt;
+    text-indent: 2em;
+    margin-bottom: 14px;
+    line-height: 1.8;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: "Times New Roman", "SimSun", serif;
+    font-size: 10.5pt;
+  }
+  thead tr {
+    border-top: 1.5pt solid #000;
+    border-bottom: 0.75pt solid #000;
+  }
+  tbody tr:last-child {
+    border-bottom: 1.5pt solid #000;
+  }
+  th {
+    font-family: "SimSun", serif;
+    font-weight: bold;
+    padding: 4px 8px;
+    text-align: center;
+  }
+  td {
+    vertical-align: top;
+    padding: 3px 8px;
+    white-space: pre-wrap;
+    word-break: break-all;
+  }
+</style>
+</head>
+<body>
+
+<p class="section-text">本系统的开发与测试环境如表5-1所示。后端基于Spring Boot 3.2.5与JDK 21构建，前端采用Vue 3 + Vite + Element Plus技术栈，人脸识别服务以Python 3.12 + FastAPI + dlib + DeepFace实现独立部署，MySQL 8.4负责业务数据持久化。安全层面引入Spring Security + JWT实现无状态认证与角色级权限控制。测试环节采用JUnit 5进行单元测试，Chrome DevTools测量接口响应时间，并结合黑盒测试方案（45用例×3角色×8模块）与人脸识别性能测试方案（4种光照条件）全面验证3.2节各项非功能性需求指标。</p>
+
+<p class="table-caption">表5-1 开发环境与测试工具一览</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>类别</th>
+      <th>工具/技术</th>
+      <th>版本/说明</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>后端框架</td>
+      <td>Spring Boot（内嵌Tomcat）</td>
+      <td>3.2.5</td>
+    </tr>
+    <tr>
+      <td>JDK</td>
+      <td>Amazon Corretto 21</td>
+      <td>21.0.11 LTS</td>
+    </tr>
+    <tr>
+      <td>前端框架</td>
+      <td>Vue 3 + Vite + Element Plus</td>
+      <td>3.4.0 / 5.2.0 / 2.7.0</td>
+    </tr>
+    <tr>
+      <td>图表库</td>
+      <td>ECharts + vue-echarts</td>
+      <td>6.0.0 / 8.0.1</td>
+    </tr>
+    <tr>
+      <td>数据库</td>
+      <td>MySQL</td>
+      <td>8.4 Community Server</td>
+    </tr>
+    <tr>
+      <td>安全框架</td>
+      <td>Spring Security + jjwt（JWT）</td>
+      <td>HMAC-SHA384，24h过期，BCrypt哈希</td>
+    </tr>
+    <tr>
+      <td>人脸识别</td>
+      <td>Python + FastAPI + dlib + DeepFace</td>
+      <td>3.12.10 / dlib 20.0.1（MSVC编译）</td>
+    </tr>
+    <tr>
+      <td>单元测试</td>
+      <td>JUnit 5（spring-boot-starter-test）</td>
+      <td>Spring Boot内置</td>
+    </tr>
+    <tr>
+      <td>接口响应测试</td>
+      <td>Chrome DevTools</td>
+      <td>F12 Network面板</td>
+    </tr>
+    <tr>
+      <td>功能测试</td>
+      <td>黑盒测试方案</td>
+      <td>45用例×3角色×8模块</td>
+    </tr>
+    <tr>
+      <td>识别性能测试</td>
+      <td>多光照条件对比方案</td>
+      <td>4种光照×多次识别</td>
+    </tr>
+    <tr>
+      <td>构建工具</td>
+      <td>Maven + Visual Studio Build Tools</td>
+      <td>3.9.9 / 2022（MSVC 14.44）</td>
+    </tr>
+    <tr>
+      <td>IDE</td>
+      <td>IntelliJ IDEA</td>
+      <td>2024.3.7</td>
+    </tr>
+    <tr>
+      <td>操作系统</td>
+      <td>Windows 11 Pro</td>
+      <td>22H2</td>
+    </tr>
+  </tbody>
+</table>
+
+</body>
+</html>

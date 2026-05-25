@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>签到识别模块伪代码</title>
+<style>
+  body {
+    font-family: "Times New Roman", "SimSun", serif;
+    font-size: 10.5pt;
+    line-height: 1.8;
+    padding: 40px;
+    max-width: 860px;
+    margin: 0 auto;
+  }
+  .table-caption {
+    text-align: center;
+    font-family: "SimSun", serif;
+    font-size: 10.5pt;
+    font-weight: bold;
+    margin-bottom: 6px;
+  }
+  .section-text {
+    font-family: "Times New Roman", "SimSun", serif;
+    font-size: 10.5pt;
+    text-indent: 2em;
+    margin-bottom: 16px;
+    line-height: 1.8;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: "Times New Roman", "SimSun", serif;
+    font-size: 10.5pt;
+    margin-bottom: 20px;
+  }
+  thead tr {
+    border-top: 1.5pt solid #000;
+    border-bottom: 0.75pt solid #000;
+  }
+  tbody tr:last-child {
+    border-bottom: 1.5pt solid #000;
+  }
+  td {
+    vertical-align: top;
+    padding: 2px 6px;
+    white-space: pre-wrap;
+    word-break: break-all;
+  }
+  td.line-no {
+    width: 32px;
+    text-align: right;
+    padding-right: 10px;
+    color: #555;
+  }
+  td.code {
+    font-family: "Times New Roman", "SimSun", serif;
+    width: 52%;
+  }
+  td.comment {
+    font-family: "Times New Roman", "SimSun", serif;
+    color: #555;
+    width: 38%;
+  }
+  b, strong {
+    font-family: "Times New Roman", serif;
+    font-weight: bold;
+  }
+</style>
+</head>
+<body>
+
+<p class="section-text">签到识别是系统的核心业务流程，其设计思想是"快速通道优先、高精度兜底"的两级流水线策略。前端 FaceCamera 组件通过 HTML5 MediaDevices API 采集会员现场面部图像并 Base64 编码上传，Spring Boot CheckInController 接收后交给 CheckInServiceImpl 处理。签到业务层调用 FaceServiceImpl 经由 RestTemplate 向 FastAPI 的 <b>/face/search</b> 端点发起 1:N 搜索。Python 端 TwoStageEngine 执行两级流水线：Stage 1 优先使用 dlib HOG 检测器定位人脸后，以自定义深度残差网络提取 128 维编码，经已学习的岭回归映射矩阵 W 投影至 SFace 特征空间，与人脸库中全部注册编码逐一计算余弦距离，若最小距离低于阈值 0.35 则直接命中并返回身份；若 Stage 1 未命中或距离高于阈值，则自动升级至 Stage 2，通过 DeepFace 框架级联调用 Facenet512→ArcFace→SFace 依次提取编码并在对应空间中进行全精度比对，阈值放宽至 0.40。Java 层收到匹配结果后，提取 member_id 与置信度、命中阶段、距离、所用引擎等字段，写入签到记录表并联动更新活动的报名状态。</p>
+
+<p class="table-caption">表4-x 1:N 人脸搜索伪代码（两级流水线核心）</p>
+
+<table>
+  <thead>
+    <tr>
+      <td class="line-no"></td>
+      <td class="code">功能：1:N 人脸搜索(image_base64)</td>
+      <td class="comment"></td>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td class="line-no"></td>
+      <td class="code">输入：经 Base64 编码的现场人脸图像</td>
+      <td class="comment"></td>
+    </tr>
+    <tr>
+      <td class="line-no"></td>
+      <td class="code">输出：匹配的 face_id、member_id、confidence、stage、engine；或错误信息</td>
+      <td class="comment"></td>
+    </tr>
+    <tr>
+      <td class="line-no">1</td>
+      <td class="code">image_array ← Base64Decode(image_base64) → RGB 色彩空间</td>
+      <td class="comment">// 图像预处理</td>
+    </tr>
+    <tr>
+      <td class="line-no">2</td>
+      <td class="code"><b>IF</b> max(image_width, image_height) &gt; MAX_SIZE <b>THEN</b></td>
+      <td class="comment"></td>
+    </tr>
+    <tr>
+      <td class="line-no">3</td>
+      <td class="code">    ScaleTo(image_array, long_edge = MAX_SIZE)</td>
+      <td class="comment">// 限制分辨率，控制推理耗时</td>
+    </tr>
+    <tr>
+      <td class="line-no">4</td>
+      <td class="code">all_ids ← LoadAllRegistered(outdir)</td>
+      <td class="comment">// 从文件系统恢复已注册人脸</td>
+    </tr>
+    <tr>
+      <td class="line-no">5</td>
+      <td class="code"><b>IF</b> all_ids = ∅ <b>THEN</b></td>
+      <td class="comment"></td>
+    </tr>
+    <tr>
+      <td class="line-no">6</td>
+      <td class="code">    <b>RETURN</b> ErrorResult("No registered faces")</td>
+      <td class="comment"></td>
+    </tr>
+    <tr>
+      <td class="line-no">7</td>
+      <td class="code">stage ← 1</td>
+      <td class="comment">// === Stage 1：快速匹配 ===</td>
+    </tr>
+    <tr>
+      <td class="line-no">8</td>
+      <td class="code"><b>IF</b> FastEncoder 可用 <b>THEN</b></td>
+      <td class="comment"></td>
+    </tr>
+    <tr>
+      <td class="line-no">9</td>
+      <td class="code">    regions ← FastFaceDetector(image_array)</td>
+      <td class="comment">// HOG + SVM 检测</td>
+    </tr>
+    <tr>
+      <td class="line-no">10</td>
+      <td class="code">    <b>IF</b> regions ≠ ∅ <b>THEN</b></td>
+      <td class="comment"></td>
+    </tr>
+    <tr>
+      <td class="line-no">11</td>
+      <td class="code">        r_max ← SelectLargest(regions)</td>
+      <td class="comment">// 取最大人脸区域</td>
+    </tr>
+    <tr>
+      <td class="line-no">12</td>
+      <td class="code">        query_enc ← FastEncoder(image_array, r_max)</td>
+      <td class="comment">// 自定义深度残差网络，128 维</td>
+    </tr>
+    <tr>
+      <td class="line-no">13</td>
+      <td class="code">    engine_name ← "FastEncoder"</td>
+      <td class="comment"></td>
+    </tr>
+    <tr>
+      <td class="line-no">14</td>
+      <td class="code"><b>ELSE</b></td>
+      <td class="comment"></td>
+    </tr>
+    <tr>
+      <td class="line-no">15</td>
+      <td class="code">    query_enc ← AlignRepresent(image_array)</td>
+      <td class="comment">// 降级为对齐编码器，128 维</td>
+    </tr>
+    <tr>
+      <td class="line-no">16</td>
+      <td class="code">    engine_name ← "AlignEncoder"</td>
+      <td class="comment"></td>
+    </tr>
+    <tr>
+      <td class="line-no">17</td>
+      <td class="code"><b>IF</b> query_enc ≠ <b>NIL</b> <b>THEN</b></td>
+      <td class="comment"></td>
+    </tr>
+    <tr>
+      <td class="line-no">18</td>
+      <td class="code">    <b>IF</b> 映射矩阵 W 已学习 <b>THEN</b></td>
+      <td class="comment"></td>
+    </tr>
+    <tr>
+      <td class="line-no">19</td>
+      <td class="code">        query_mapped ← query_enc × W</td>
+      <td class="comment">// Ridge Regression 投影至对齐空间</td>
+    </tr>
+    <tr>
+      <td class="line-no">20</td>
+      <td class="code">        best_id, best_dist ← MinCosine(enc_db.align, query_mapped)</td>
+      <td class="comment">// 与人脸库对齐编码逐一计算余弦距离</td>
+    </tr>
+    <tr>
+      <td class="line-no">21</td>
+      <td class="code">    <b>ELSE</b></td>
+      <td class="comment"></td>
+    </tr>
+    <tr>
+      <td class="line-no">22</td>
+      <td class="code">        best_id, best_dist ← MinCosine(enc_db.fast, query_enc)</td>
+      <td class="comment">// W 未学习时回退为直比模式</td>
+    </tr>
+    <tr>
+      <td class="line-no">23</td>
+      <td class="code">    confidence ← 1.0 − best_dist / (STAGE1_THRESH × 2)</td>
+      <td class="comment"></td>
+    </tr>
+    <tr>
+      <td class="line-no">24</td>
+      <td class="code">    <b>IF</b> best_id ≠ <b>NIL</b> <b>AND</b> best_dist ≤ STAGE1_THRESH <b>THEN</b></td>
+      <td class="comment">// 余弦距离阈值 = 0.35</td>
+    </tr>
+    <tr>
+      <td class="line-no">25</td>
+      <td class="code">        <b>RETURN</b> Success(best_id, member_id, confidence, stage=1, engine_name)</td>
+      <td class="comment">// Stage 1 命中，耗时约 50~70ms</td>
+    </tr>
+    <tr>
+      <td class="line-no">26</td>
+      <td class="code">stage ← 2</td>
+      <td class="comment">// === Stage 2：全精度验证 ===</td>
+    </tr>
+    <tr>
+      <td class="line-no">27</td>
+      <td class="code"><b>FOR EACH</b> model <b>IN</b> PRECISE_MODEL, FALLBACK_A, FALLBACK_B <b>DO</b></td>
+      <td class="comment">// 级联：Facenet512 → ArcFace → SFace</td>
+    </tr>
+    <tr>
+      <td class="line-no">28</td>
+      <td class="code">    enc ← UnifiedRepresent(image_array, model)</td>
+      <td class="comment"></td>
+    </tr>
+    <tr>
+      <td class="line-no">29</td>
+      <td class="code">    <b>IF</b> enc = <b>NIL</b> <b>THEN CONTINUE</b></td>
+      <td class="comment"></td>
+    </tr>
+    <tr>
+      <td class="line-no">30</td>
+      <td class="code">    best_id, best_dist ← MinCosine(enc_db.all, enc)</td>
+      <td class="comment"></td>
+    </tr>
+    <tr>
+      <td class="line-no">31</td>
+      <td class="code">    <b>IF</b> best_id ≠ <b>NIL</b> <b>THEN BREAK</b></td>
+      <td class="comment"></td>
+    </tr>
+    <tr>
+      <td class="line-no">32</td>
+      <td class="code"><b>IF</b> best_id ≠ <b>NIL</b> <b>AND</b> best_dist ≤ STAGE2_THRESH <b>THEN</b></td>
+      <td class="comment">// 余弦距离阈值 = 0.40</td>
+    </tr>
+    <tr>
+      <td class="line-no">33</td>
+      <td class="code">    confidence ← 1.0 − best_dist / (STAGE2_THRESH × 2)</td>
+      <td class="comment"></td>
+    </tr>
+    <tr>
+      <td class="line-no">34</td>
+      <td class="code">    <b>RETURN</b> Success(best_id, member_id, confidence, stage=2, engine="PreciseEncoder")</td>
+      <td class="comment">// Stage 2 命中，耗时约 500ms</td>
+    </tr>
+    <tr>
+      <td class="line-no">35</td>
+      <td class="code"><b>RETURN</b> ErrorResult("No matching face found")</td>
+      <td class="comment"></td>
+    </tr>
+    <tr>
+      <td class="line-no">36</td>
+      <td class="code"><b>END</b></td>
+      <td class="comment"></td>
+    </tr>
+  </tbody>
+</table>
+
+</body>
+</html>
